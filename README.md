@@ -70,6 +70,23 @@ curl http://localhost:8000/health
 docker compose down
 ```
 
+## Document Ingestion
+
+Ingest files or whole directories (`.txt`, `.md`, `.html`, `.pdf`) into Qdrant. Requires a running Qdrant and `VOYAGE_API_KEY` set.
+
+```bash
+# start Qdrant locally
+docker compose up -d qdrant
+
+# ingest a file or a directory (recursive)
+erag-ingest ./docs/handbook.pdf
+erag-ingest ./docs
+# equivalent module form:
+python -m enterprise_rag.ingestion ./docs
+```
+
+Pipeline: **load** (extension-dispatched loaders) → **chunk** (overlapping sliding window, whitespace-aware) → **embed** (Voyage, batched ≤128) → **upsert** (Qdrant, idempotent deterministic IDs).
+
 ## Configuration
 
 All settings come from environment variables (or `.env`). See [`.env.example`](.env.example) for the full list (service, Anthropic, Voyage, Qdrant, ingestion/retrieval tuning).
@@ -89,6 +106,10 @@ ai-sre-project-01-enterprise-rag/
 ├── src/enterprise_rag/      # application package
 │   ├── config.py            # typed settings (pydantic-settings)
 │   ├── logging_config.py    # structured JSON logging
+│   ├── models.py            # shared data models (Document, Chunk, ...)
+│   ├── embeddings.py        # Voyage embedding client (batched)
+│   ├── vectorstore.py       # Qdrant wrapper (collection + upsert)
+│   ├── ingestion/           # load → chunk → embed → store + CLI
 │   └── main.py              # FastAPI app + health/readiness
 ├── tests/                   # pytest suite
 ├── docker/Dockerfile        # multi-stage, non-root image
@@ -100,7 +121,7 @@ ai-sre-project-01-enterprise-rag/
 ## Roadmap (phases)
 
 - [x] **Phase 0** — Scaffold & foundations (runnable service, health probes, Docker, tooling)
-- [ ] **Phase 1** — Document ingestion (loaders → chunking → Voyage embeddings → Qdrant)
+- [x] **Phase 1** — Document ingestion (loaders → chunking → Voyage embeddings → Qdrant)
 - [ ] **Phase 2** — Retrieval & RAG core (search → rerank → Claude generation with citations)
 - [ ] **Phase 3** — API layer (ingest/query endpoints, auth, rate limiting)
 - [ ] **Phase 4** — Observability & SRE (Prometheus metrics, OTel tracing, eval harness)
