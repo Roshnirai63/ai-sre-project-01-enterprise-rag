@@ -1,6 +1,7 @@
 """Qdrant vector store wrapper.
 
-Owns collection lifecycle and upserts in Phase 1. Search is added in Phase 2.
+Owns collection lifecycle, upserts (Phase 1), and similarity search (Phase 2).
+Search is exposed for the retriever; query/generation live in rag.py.
 """
 
 from __future__ import annotations
@@ -8,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from enterprise_rag.config import Settings, get_settings
-from enterprise_rag.models import Chunk
+from enterprise_rag.models import Chunk, RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
@@ -70,3 +71,30 @@ class QdrantVectorStore:
         self.client.upsert(collection_name=self.collection, points=points)
         logger.info("Upserted %d points into '%s'", len(points), self.collection)
         return len(points)
+
+    def search(self, query_vector: list[float], top_k: int) -> list[RetrievedChunk]:
+        """Return the ``top_k`` most similar chunks to ``query_vector``."""
+        hits = self.client.query_points(
+            collection_name=self.collection,
+            query=query_vector,
+            limit=top_k,
+            with_payload=True,
+        ).points
+
+        results: list[RetrievedChunk] = []
+        for hit in hits:
+            payload = dict(hit.payload or {})
+            text = payload.pop("text", "")
+            source = payload.pop("source", "unknown")
+            chunk_index = int(payload.pop("chunk_index", 0))
+            results.append(
+                RetrievedChunk(
+                    id=str(hit.id),
+                    score=float(hit.score),
+                    source=source,
+                    chunk_index=chunk_index,
+                    text=text,
+                    metadata={k: str(v) for k, v in payload.items()},
+                )
+            )
+        return results

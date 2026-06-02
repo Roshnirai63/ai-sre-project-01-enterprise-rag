@@ -63,3 +63,33 @@ class IngestionResult(BaseModel):
     chunks_created: int = 0
     chunks_upserted: int = 0
     sources: list[str] = Field(default_factory=list)
+
+
+class RetrievedChunk(BaseModel):
+    """A chunk returned from vector search, with its similarity score."""
+
+    id: str
+    score: float
+    source: str
+    chunk_index: int
+    text: str
+    metadata: dict[str, str] = Field(default_factory=dict)
+
+
+class Citation(BaseModel):
+    """A source reference attached to a generated answer."""
+
+    marker: int  # the [n] used inline in the answer
+    source: str
+    chunk_index: int
+    score: float
+
+
+class RagAnswer(BaseModel):
+    """A grounded answer plus the citations and context it was built from."""
+
+    query: str
+    answer: str
+    citations: list[Citation] = Field(default_factory=list)
+    contexts: list[RetrievedChunk] = Field(default_factory=list)
+    model: str = ""

@@ -122,7 +122,7 @@ ai-sre-project-01-enterprise-rag/
 
 - [x] **Phase 0** — Scaffold & foundations (runnable service, health probes, Docker, tooling)
 - [x] **Phase 1** — Document ingestion (loaders → chunking → Voyage embeddings → Qdrant)
-- [ ] **Phase 2** — Retrieval & RAG core (search → rerank → Claude generation with citations)
+- [x] **Phase 2** — Retrieval & RAG core (search → Claude generation with citations)
 - [ ] **Phase 3** — API layer (ingest/query endpoints, auth, rate limiting)
 - [ ] **Phase 4** — Observability & SRE (Prometheus metrics, OTel tracing, eval harness)
 - [ ] **Phase 5** — Kubernetes (Helm/manifests, HPA, probes, Qdrant StatefulSet)
